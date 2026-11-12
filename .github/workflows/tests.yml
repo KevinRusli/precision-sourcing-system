@@ -1,0 +1,54 @@
+name: Tests
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    # A throwaway MySQL server that exists only for this test run.
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: ci-only-password
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -pci-only-password"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+
+    env:
+      DB_HOST: 127.0.0.1
+      DB_PORT: 3306
+      DB_USER: root
+      DB_PASSWORD: ci-only-password
+      DB_NAME: precision_sourcing
+      # Fail instead of skipping when the database cannot be reached.
+      REQUIRE_DB: "1"
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install the MySQL driver
+        run: pip install -r requirements.txt
+
+      - name: Create the database
+        run: python setup_db.py --reset
+
+      # The GUI tests need a display; without one they are skipped.
+      - name: Run the tests
+        run: |
+          if command -v xvfb-run > /dev/null; then
+            xvfb-run -a python -m unittest -v
+          else
+            python -m unittest -v
+          fi

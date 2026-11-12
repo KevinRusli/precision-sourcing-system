@@ -1,0 +1,17 @@
+# Local MySQL login - never commit this
+.env
+
+# Exported audit files contain proprietary technical data
+exports/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Editors and OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
