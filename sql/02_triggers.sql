@@ -173,4 +173,25 @@ BEGIN
     END IF;
 END$$
 
+-- ---------------------------------------------------------------------
+-- InitialReport and MaintenanceRecord: quality records are never
+-- deleted, so the inspection and maintenance history stays auditable.
+-- A mistake is corrected by editing the record or logging a new job.
+-- ---------------------------------------------------------------------
+CREATE TRIGGER trg_report_no_delete
+BEFORE DELETE ON InitialReport
+FOR EACH ROW
+BEGIN
+    SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Initial reports cannot be deleted. The inspection history must stay auditable.';
+END$$
+
+CREATE TRIGGER trg_maintenance_no_delete
+BEFORE DELETE ON MaintenanceRecord
+FOR EACH ROW
+BEGIN
+    SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Maintenance records cannot be deleted. The maintenance history must stay auditable.';
+END$$
+
 DELIMITER ;
