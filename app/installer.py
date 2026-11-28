@@ -9,7 +9,7 @@ from typing import Optional
 from . import config, db, services
 
 SQL_DIR = config.PROJECT_ROOT / "sql"
-SCRIPTS = ("01_schema.sql", "02_triggers.sql", "03_seed.sql")
+SCRIPTS = ("01_schema.sql", "02_triggers.sql", "03_seed.sql", "05_indexes.sql")
 
 
 class AlreadyInstalled(Exception):
