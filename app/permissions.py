@@ -24,8 +24,9 @@ PERMISSIONS: Dict[str, Dict[str, FrozenSet[str]]] = {
         "Supplier": READ,
         "SupplyOrder": READ,
         "Equipment": FULL,
-        "InitialReport": FULL,
-        "MaintenanceRecord": FULL,
+        # Quality records can be added and corrected but never deleted.
+        "InitialReport": frozenset({"read", "create", "update"}),
+        "MaintenanceRecord": frozenset({"read", "create", "update"}),
         # Technical records are append-only: read, or create a new version.
         "TechnicalRecord": frozenset({"read", "create"}),
         "ExternalAuditExport": frozenset({"read", "create"}),
