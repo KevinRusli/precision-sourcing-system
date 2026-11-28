@@ -1,8 +1,8 @@
 -- =====================================================================
--- Precision Engineering Sourcing System - use cases UC1 to UC10
+-- Precision Engineering Sourcing System - use cases UC1 to UC12
 --
--- Run after python setup_db.py --reset, in this order (UC4, UC6 and UC8
--- change the data and later use cases depend on them).
+-- Run after python setup_db.py --reset, in this order (UC4, UC6, UC8,
+-- UC11 and UC12 change the data and later use cases depend on them).
 -- Statements marked MUST FAIL are commented out. Remove "-- " to see
 -- the database reject them.
 -- =====================================================================
@@ -278,3 +278,98 @@ SELECT x.ExportID,
  WHERE x.AuditorID = @logged_in_auditor
  ORDER BY x.ExportDate;
 
+
+-- =====================================================================
+-- UC11
+-- =====================================================================
+-- Seal Ring Lot SR-03 (Equipment 6) has just arrived and has no initial
+-- report yet. Hui Ming (Engineer) records the inspection.
+SET @equipment_id = 6;
+SET @inspector_id = 3;
+
+START TRANSACTION;
+
+INSERT INTO InitialReport
+    (EquipmentID, InspectorID, InspectionDate, LaserScanURL, DimensionData,
+     TestData, QCNotes, FindingsSummary, ApprovalStatus)
+VALUES
+    (@equipment_id, @inspector_id, '2026-03-20', NULL,
+     '42.00 mm inner diameter, 3.50 mm cross-section',
+     'Compression set test: 18% after 22 h at 200 C, within the 25% limit.',
+     'No surface cracks or flash on the 20 sampled rings.',
+     'Lot meets the seal specification.', 'Approved');
+
+COMMIT;
+
+SELECT q.EquipmentID,
+       q.EquipmentName,
+       s.CompanyName      AS Supplier,
+       e.FullName         AS Inspector,
+       i.InspectionDate,
+       i.DimensionData,
+       i.TestData,
+       i.ApprovalStatus
+  FROM Equipment     AS q
+  JOIN SupplyOrder   AS o ON o.OrderID     = q.OrderID
+  JOIN Supplier      AS s ON s.SupplierID  = o.SupplierID
+  JOIN InitialReport AS i ON i.EquipmentID = q.EquipmentID
+  JOIN Employee      AS e ON e.EmployeeID  = i.InspectorID
+ WHERE q.EquipmentID = @equipment_id;
+
+-- MUST FAIL: the Scrum Master (EmployeeID 4) is not an Engineer
+-- INSERT INTO InitialReport (EquipmentID, InspectorID, InspectionDate, FindingsSummary)
+-- VALUES (6, 4, '2026-03-21', 'Second check of the seal lot.');
+-- ERROR 1644 (45000): Only an Engineer can be the inspector of an initial report.
+
+-- MUST FAIL: Equipment 6 already has its one initial report
+-- INSERT INTO InitialReport (EquipmentID, InspectorID, InspectionDate, FindingsSummary)
+-- VALUES (6, 1, '2026-03-21', 'Second check of the seal lot.');
+-- ERROR 1062 (23000): Duplicate entry '6' for key 'InitialReport.uq_report_equipment'
+
+
+-- =====================================================================
+-- UC12
+-- =====================================================================
+-- Blade Blank TB-0002 (Equipment 2) was left at 'Fair' after its repair
+-- in April. Kevin (Engineer) does the follow-up service.
+SET @equipment_id = 2;
+SET @engineer_id  = 1;
+
+START TRANSACTION;
+
+INSERT INTO MaintenanceRecord
+    (EquipmentID, EmployeeID, MaintenanceDate, MaintenanceType, PartServiced,
+     ProblemFound, WorkDescription, HealthAfter)
+VALUES
+    (@equipment_id, @engineer_id, '2026-07-15 10:30:00', 'Inspection', 'Blade root surface',
+     'Follow-up on the polished handling scratch from April.',
+     'Re-measured the blade root and ran a dye penetrant check. No crack found and the root is within tolerance.',
+     'Good');
+
+COMMIT;
+
+-- Current health of every component = HealthAfter of its latest job
+SELECT q.EquipmentID,
+       q.EquipmentName,
+       m.MaintenanceDate                            AS LastMaintenance,
+       COALESCE(m.HealthAfter, 'No maintenance yet') AS CurrentHealth
+  FROM Equipment AS q
+  LEFT JOIN MaintenanceRecord AS m
+         ON m.MaintenanceID = (SELECT m2.MaintenanceID
+                                 FROM MaintenanceRecord AS m2
+                                WHERE m2.EquipmentID = q.EquipmentID
+                                ORDER BY m2.MaintenanceDate DESC, m2.MaintenanceID DESC
+                                LIMIT 1)
+ ORDER BY q.EquipmentID;
+
+-- MUST FAIL: the Scrum Master (EmployeeID 4) cannot be assigned to maintenance
+-- INSERT INTO MaintenanceRecord (EquipmentID, EmployeeID, MaintenanceDate, MaintenanceType,
+--                                ProblemFound, WorkDescription, HealthAfter)
+-- VALUES (2, 4, '2026-07-16 09:00:00', 'Inspection', 'Routine check.', 'Visual check only.', 'Good');
+-- ERROR 1644 (45000): Only an Engineer can be assigned to maintenance.
+
+-- MUST FAIL: 'Excellent' is not an allowed health value
+-- INSERT INTO MaintenanceRecord (EquipmentID, EmployeeID, MaintenanceDate, MaintenanceType,
+--                                ProblemFound, WorkDescription, HealthAfter)
+-- VALUES (2, 1, '2026-07-16 09:00:00', 'Inspection', 'Routine check.', 'Visual check only.', 'Excellent');
+-- ERROR 3819 (HY000): Check constraint 'chk_maintenance_health' is violated.
