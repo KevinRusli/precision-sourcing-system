@@ -225,6 +225,10 @@ class BusinessRuleTests(DatabaseTestCase):
         )
         self.assert_sql_error(3819, "UPDATE SupplyOrder SET Quantity = 0 WHERE OrderID = 1")
 
+    def test_quality_records_cannot_be_deleted(self):
+        self.assert_sql_error(SIGNAL, "DELETE FROM InitialReport WHERE InitialReportID = 1")
+        self.assert_sql_error(SIGNAL, "DELETE FROM MaintenanceRecord WHERE MaintenanceID = 1")
+
     def test_used_rows_cannot_be_deleted(self):
         self.assert_sql_error(1451, "DELETE FROM Supplier WHERE SupplierID = 1")
 
@@ -386,6 +390,8 @@ class PermissionTests(unittest.TestCase):
                 self.assertFalse(permissions.can(role, "Employee", action))
             for action in ("update", "delete"):
                 self.assertFalse(permissions.can(role, "TechnicalRecord", action))
+            self.assertFalse(permissions.can(role, "InitialReport", "delete"))
+            self.assertFalse(permissions.can(role, "MaintenanceRecord", "delete"))
 
     def test_every_table_in_the_matrix_exists(self):
         known = set(TABLES) | {"TechnicalRecord", "ExternalAuditExport"}
