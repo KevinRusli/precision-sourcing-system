@@ -129,6 +129,7 @@ Expected output:
 Running sql/01_schema.sql ...
 Running sql/02_triggers.sql ...
 Running sql/03_seed.sql ...
+Running sql/05_indexes.sql ...
 Wrote 2 demo export files to ...\exports
 Done. Database 'precision_sourcing' is ready.
 ```
@@ -165,6 +166,9 @@ Each role sees different tabs (see "Who can do what" above).
 3. Refresh the Schemas panel to see `precision_sourcing` and its 10 tables.
 4. Open `sql/04_queries.sql` and run it to see the recursive relationship,
    self-join and recursive CTE results.
+5. Open `sql/06_use_cases.sql` and run it to see the 12 use cases (UC1 to
+   UC12). It changes the data, so run `python setup_db.py --reset`
+   afterwards to go back to the original sample data.
 
 ### Running it again later
 
